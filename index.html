@@ -12,7 +12,7 @@
 @media(pointer:coarse){#joy,#action{display:block}#toolbar{bottom:142px;max-width:calc(100vw - 16px)}.tool{min-width:0;padding:7px 8px;font-size:10px}#hint{max-width:46vw}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="hud"><div class="panel"><strong>🌱 COZY FARM</strong><br><span id="status">Hari 1 · Kebun baru</span><br><span id="inventory">🌰 Bibit: 10 · 🥕 Panen: 0</span></div><div class="panel" id="hint">Pilih alat lalu tekan AKSI<br>PC: 1–4 + Space</div></div>
+<div id="hud"><div class="panel"><strong>🌱 COZY FARM</strong><br><span id="status">Hari 1 · Kebun baru</span><br><span id="inventory">🌰 Bibit: 10 · 🥕 Panen: 0</span></div><div class="panel" id="hint">Dekati petak kebun, pilih alat, tekan AKSI<br>PC: 1–4 + Space</div></div>
 <div id="toolbar"><button class="tool active" data-tool="hoe">⛏ Cangkul</button><button class="tool" data-tool="seed">🌱 Bibit</button><button class="tool" data-tool="water">💧 Siram</button><button class="tool" data-tool="harvest">🧺 Panen</button></div>
 <div id="joy"><div id="stick"></div></div><button id="action">AKSI</button><div id="toast"></div>
 <script>
@@ -40,8 +40,26 @@ function drawPlayer(x,y){let b=Math.sin(player.walk)*2;ctx.fillStyle='#31452b88'
 function showToast(m){toast.textContent=m;toast.style.opacity=1;clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.style.opacity=0,1900)}function updateHud(){document.getElementById('inventory').textContent=`🌰 Bibit: ${seeds} · 🥕 Panen: ${harvests}`;document.getElementById('status').textContent='Hari 1 · Kebun pribadi'}
 function selectTool(t){selected=t;tools.forEach(b=>b.classList.toggle('active',b.dataset.tool===t));document.getElementById('hint').innerHTML=`${({hoe:'Cangkul petak rumput',seed:'Tanam bibit di tanah',water:'Siram tanaman',harvest:'Panen tanaman matang'})[t]}<br>PC: 1–4 + Space`}
 tools.forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));
-function targetPlot(){let ox=player.x,oy=player.y;if(player.face==='up')oy-=34;if(player.face==='down')oy+=34;if(player.face==='left')ox-=34;if(player.face==='right')ox+=34;return plotAt(ox,oy)}
-function doAction(){let q=targetPlot();if(!q){showToast('Dekati petak kebun dan hadap ke arahnya.');return}let p=plots[q.key];if(selected==='hoe'){if(p){showToast('Petak ini sudah dicangkul.')}else{plots[q.key]={tilled:true};showToast('Tanah berhasil dicangkul!')}}else if(selected==='seed'){if(!p){showToast('Cangkul tanah terlebih dahulu.')}else if(p.plantedAt){showToast('Petak ini sudah ditanami.')}else if(seeds<=0){showToast('Bibit habis!')}else{p.plantedAt=Date.now();p.wateredUntil=0;seeds--;showToast('Bibit wortel ditanam! Pertumbuhan dimulai.')}}else if(selected==='water'){if(!p||!p.plantedAt){showToast('Belum ada tanaman untuk disiram.')}else{p.wateredUntil=Date.now()+45000;showToast('Tanaman disiram! (opsional, pertumbuhan tetap berjalan)')}}else if(selected==='harvest'){if(!p||!p.plantedAt){showToast('Tidak ada tanaman di petak ini.')}else if(cropStage(p)<3){let left=Math.max(1,Math.ceil((p.plantedAt+GROW_MS-Date.now())/1000));showToast(`Belum matang · sekitar ${left} detik lagi.`)}else{delete plots[q.key];harvests++;seeds+=1;showToast('Panen berhasil! +1 wortel, +1 bibit.')}}save();updateHud()}
+function targetPlot(){
+  // Pilih petak terdekat yang masih dalam jangkauan interaksi.
+  // Ini lebih toleran untuk joystick layar sentuh maupun keyboard.
+  let best=null,bestScore=Infinity;
+  for(let py=0;py<farm.h;py++)for(let px=0;px<farm.w;px++){
+    const wx=farm.x+px*TILE+TILE/2, wy=farm.y+py*TILE+TILE/2;
+    const dx=wx-player.x, dy=wy-player.y, dist=Math.hypot(dx,dy);
+    if(dist>62)continue;
+    // Sedikit preferensi ke arah hadap, tanpa membuat aksi gagal jika posisi kurang presisi.
+    let dot=0;
+    if(player.face==='up')dot=-dy;
+    else if(player.face==='down')dot=dy;
+    else if(player.face==='left')dot=-dx;
+    else if(player.face==='right')dot=dx;
+    const score=dist-(dot>0?Math.min(dot,24)*0.18:0);
+    if(score<bestScore){bestScore=score;best={x:px,y:py,key:plotKey(px,py),wx:farm.x+px*TILE,wy:farm.y+py*TILE};}
+  }
+  return best;
+}
+function doAction(){let q=targetPlot();if(!q){showToast('Dekati petak kebun (maks. sekitar 2 petak).');return}let p=plots[q.key];if(selected==='hoe'){if(p){showToast('Petak ini sudah dicangkul.')}else{plots[q.key]={tilled:true};showToast('Tanah berhasil dicangkul!')}}else if(selected==='seed'){if(!p){showToast('Cangkul tanah terlebih dahulu.')}else if(p.plantedAt){showToast('Petak ini sudah ditanami.')}else if(seeds<=0){showToast('Bibit habis!')}else{p.plantedAt=Date.now();p.wateredUntil=0;seeds--;showToast('Bibit wortel ditanam! Pertumbuhan dimulai.')}}else if(selected==='water'){if(!p||!p.plantedAt){showToast('Belum ada tanaman untuk disiram.')}else{p.wateredUntil=Date.now()+45000;showToast('Tanaman disiram! (opsional, pertumbuhan tetap berjalan)')}}else if(selected==='harvest'){if(!p||!p.plantedAt){showToast('Tidak ada tanaman di petak ini.')}else if(cropStage(p)<3){let left=Math.max(1,Math.ceil((p.plantedAt+GROW_MS-Date.now())/1000));showToast(`Belum matang · sekitar ${left} detik lagi.`)}else{delete plots[q.key];harvests++;seeds+=1;showToast('Panen berhasil! +1 wortel, +1 bibit.')}}save();updateHud()}
 function update(dt){let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joyVec.x,dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joyVec.y,l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}player.x=Math.max(20,Math.min(W*TILE-20,player.x+dx*player.speed*dt));player.y=Math.max(20,Math.min(H*TILE-20,player.y+dy*player.speed*dt));if(l>.05){player.walk+=dt*12;if(Math.abs(dx)>Math.abs(dy))player.face=dx>0?'right':'left';else player.face=dy>0?'down':'up'}}
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#82b568';ctx.fillRect(0,0,vw,vh);let cx=Math.max(0,Math.min(W*TILE-vw,player.x-vw/2)),cy=Math.max(0,Math.min(H*TILE-vh,player.y-vh/2));drawWorld(cx,cy);drawPlayer(player.x-cx,player.y-cy);let q=targetPlot();if(q){ctx.strokeStyle='#fff1a8';ctx.lineWidth=2;ctx.strokeRect(q.wx-cx+1,q.wy-cy+1,TILE-2,TILE-2)}}
 function loop(now){let dt=Math.min((now-last)/1000,.04);last=now;update(dt);render();requestAnimationFrame(loop)}requestAnimationFrame(loop);

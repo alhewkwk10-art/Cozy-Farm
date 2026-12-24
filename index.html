@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Cozy Farm</title>
+<title>Cozy Farm — Farming Fix 1.1</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17251d;font-family:system-ui,sans-serif;touch-action:none}#game{display:block;width:100vw;height:100dvh;image-rendering:pixelated}
 #hud{position:fixed;inset:10px 10px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.panel{color:#fff4d8;background:#294b3aee;border:2px solid #8eaf78;border-radius:11px;padding:7px 10px;font-size:12px;box-shadow:0 3px 0 #17291f;text-shadow:1px 1px #1c3326}#hint{max-width:48vw;text-align:right}
@@ -12,7 +12,7 @@
 @media(pointer:coarse){#joy,#action{display:block}#toolbar{bottom:142px;max-width:calc(100vw - 16px)}.tool{min-width:0;padding:7px 8px;font-size:10px}#hint{max-width:46vw}}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="hud"><div class="panel"><strong>🌱 COZY FARM</strong><br><span id="status">Hari 1 · Kebun baru</span><br><span id="inventory">🌰 Bibit: 10 · 🥕 Panen: 0</span></div><div class="panel" id="hint">Dekati petak kebun, pilih alat, tekan AKSI<br>PC: 1–4 + Space</div></div>
+<div id="hud"><div class="panel"><strong>🌱 COZY FARM</strong><br><span style="font-size:10px;opacity:.8">Farming Fix 1.1</span><br><span id="status">Hari 1 · Kebun baru</span><br><span id="inventory">🌰 Bibit: 10 · 🥕 Panen: 0</span></div><div class="panel" id="hint">Dekati petak kebun, pilih alat, tekan AKSI<br>PC: 1–4 + Space</div></div>
 <div id="toolbar"><button class="tool active" data-tool="hoe">⛏ Cangkul</button><button class="tool" data-tool="seed">🌱 Bibit</button><button class="tool" data-tool="water">💧 Siram</button><button class="tool" data-tool="harvest">🧺 Panen</button></div>
 <div id="joy"><div id="stick"></div></div><button id="action">AKSI</button><div id="toast"></div>
 <script>
